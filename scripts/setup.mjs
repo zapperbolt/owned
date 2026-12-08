@@ -35,12 +35,23 @@ async function call(method, body) {
 }
 
 const me = await call("getMe", {});
-await call("setWebhook", {
-  url: `${workerUrl}/telegram`,
-  secret_token: secret,
-  allowed_updates: ["message", "edited_message"],
-  drop_pending_updates: true,
-});
+
+// A brand-new workers.dev address can take a few minutes to reach Telegram's DNS.
+for (let attempt = 1; ; attempt++) {
+  try {
+    await call("setWebhook", {
+      url: `${workerUrl}/telegram`,
+      secret_token: secret,
+      allowed_updates: ["message", "edited_message"],
+      drop_pending_updates: true,
+    });
+    break;
+  } catch (e) {
+    if (!/resolve host/i.test(e.message) || attempt === 10) throw e;
+    console.log(`Telegram can't see ${workerUrl} yet (new address). Retrying in 30s (${attempt}/10)...`);
+    await new Promise((r) => setTimeout(r, 30_000));
+  }
+}
 await call("setMyCommands", {
   commands: [
     ["today", "Today's scores and who still has to post"],
