@@ -181,3 +181,30 @@ Paste the share text from any tracked game (several at once is fine) and I'll re
 Rules: only today's (or yesterday's) puzzle counts, your first post for a puzzle is final, and edits don't change it. The share text is checked against its own grid, so edited scores get rejected.`;
 
 export { GAMES };
+
+/** Players who've posted anything in the last two weeks count as active. */
+const ACTIVE_DAYS = 14;
+
+/**
+ * Evening reminder: who still has games to post today. Null when everyone's done
+ * (or nobody has played recently), so the bot stays quiet.
+ */
+export function nudge(entries: Entry[], today: string): string | null {
+  const since = addDays(today, -ACTIVE_DAYS);
+  const names = stats.names(entries.filter((e) => e.puzzleDate >= since));
+  if (!names.size) return null;
+  const done = new Set(entries.filter((e) => e.puzzleDate === today)
+    .map((e) => `${e.userId}:${e.game}`));
+  const lines: string[] = [];
+  for (const [u, name] of names) {
+    const todo = GAME_LIST.filter((g) => !done.has(`${u}:${g.key}`)).map((g) => g.name);
+    if (!todo.length) continue;
+    // A tg://user link mentions them, so Telegram notifies them.
+    const who = `<a href="tg://user?id=${u}">${escape(name)}</a>`;
+    lines.push(todo.length === GAME_LIST.length
+      ? `${who}: nothing yet today`
+      : `${who}: ${todo.join(", ")}`);
+  }
+  if (!lines.length) return null;
+  return ["⏰ <b>Still to post today</b>", "", ...lines].join("\n");
+}

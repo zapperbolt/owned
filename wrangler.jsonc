@@ -9,7 +9,7 @@
   "routes": [{ "pattern": "scorebot.trail.gripe", "custom_domain": true }],
   "workers_dev": true,
 
-  // Runs every hour; the code only posts the weekly summary on Sunday 21:00 local time.
+  // Runs every hour; the code decides when to nudge (daily) and post the summary (Sundays).
   "triggers": { "crons": ["0 * * * *"] },
 
   "vars": {
@@ -18,7 +18,9 @@
     // Optional: only respond in these chats (comma-separated). Send /chatid in the group to get it.
     "ALLOWED_CHAT_IDS": "",
     // Set to "0" to turn off the Sunday summary.
-    "WEEKLY_SUMMARY": "1"
+    "WEEKLY_SUMMARY": "1",
+    // Local hour (0-23) for the daily "still to post" nudge. Set to "off" to turn it off.
+    "DAILY_NUDGE_HOUR": "21"
   },
 
   // Data lives in one Durable Object with built-in SQLite (free, no D1 database needed).

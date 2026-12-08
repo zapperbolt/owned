@@ -71,6 +71,10 @@ Optional: send `/chatid` in the group, put that number in `ALLOWED_CHAT_IDS` in
 Paste share texts into the chat, one per message or several at once. The bot replies with ✅
 for each one it records, and once you've both posted the same puzzle it says who won.
 
+Every day at **9pm** it tags anyone who still has games to post ("⏰ Still to post today").
+It stays quiet if you've both posted everything. Change the hour with `DAILY_NUDGE_HOUR` in
+`wrangler.jsonc` (or set it to `off`), then `npm run deploy`.
+
 | Command | Shows |
 |---|---|
 | `/today` | Today's scores, who won each game, who still has to post |
@@ -136,7 +140,8 @@ npm run dev         # local Worker with a local database
 - `src/bot.ts`: handles one Telegram update.
 - `src/db.ts`: storage queries. `src/schema.ts` holds the table definition.
 - `src/storage.ts`: the Durable Object that holds the SQLite database.
-- `src/index.ts`: the Worker: the webhook endpoint and the hourly cron for the weekly summary.
+- `src/cron.ts`: what the hourly cron does: the 9pm nudge and the Sunday summary.
+- `src/index.ts`: the Worker: the webhook endpoint and the hourly cron.
 
 To see errors from the live bot: `npx wrangler tail`.
 
