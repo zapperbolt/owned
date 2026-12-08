@@ -1,12 +1,12 @@
-import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { Store, type Sql } from "../src/db";
 import { parseMessage, type ParsedResult } from "../src/games";
+import { SCHEMA } from "../src/schema";
 
-/** A Store on an in-memory SQLite database, with the real migration applied. */
+/** A Store on an in-memory SQLite database, with the real schema applied. */
 export function memoryStore(): Store {
   const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync("migrations/0001_init.sql", "utf8")); // vitest runs from the repo root
+  db.exec(SCHEMA);
   const sql: Sql = {
     async all<T>(q: string, ...params: unknown[]) {
       return db.prepare(q).all(...(params as never[])) as T[];

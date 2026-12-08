@@ -1,4 +1,5 @@
--- One row per (chat, game, puzzle, player); the first post wins.
+/** Table definition. Safe to run on every start: it only creates what's missing. */
+export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS results (
     id             INTEGER PRIMARY KEY,
     chat_id        INTEGER NOT NULL,
@@ -18,3 +19,4 @@ CREATE TABLE IF NOT EXISTS results (
     UNIQUE (chat_id, game, puzzle_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS results_chat ON results (chat_id, puzzle_date);
+`;

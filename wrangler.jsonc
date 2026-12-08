@@ -10,20 +10,16 @@
 
   "vars": {
     // Your timezone decides what "today" is (IANA name, e.g. Asia/Kolkata, Europe/London).
-    "TIMEZONE": "UTC",
+    "TIMEZONE": "Asia/Singapore",
     // Optional: only respond in these chats (comma-separated). Send /chatid in the group to get it.
     "ALLOWED_CHAT_IDS": "",
     // Set to "0" to turn off the Sunday summary.
     "WEEKLY_SUMMARY": "1"
   },
 
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "owned-db",
-      // Paste the id printed by: npx wrangler d1 create owned-db
-      "database_id": "REPLACE_WITH_YOUR_DATABASE_ID",
-      "migrations_dir": "migrations"
-    }
-  ]
+  // Data lives in one Durable Object with built-in SQLite (free, no D1 database needed).
+  "durable_objects": {
+    "bindings": [{ "name": "DB_OBJECT", "class_name": "OwnedDb" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OwnedDb"] }]
 }

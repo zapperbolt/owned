@@ -5,8 +5,9 @@ records them, settles who won each puzzle, and keeps the stats.
 
 Games: Wordle, Worldle, Globle, Minute Cryptic, Fermi, Krillion, Perceptle, Poople.
 
-It runs on **Cloudflare Workers** with a **D1** database. For a couple of friends that's
-free, always on, and there's no server to look after.
+It runs on **Cloudflare Workers**, storing results in a Durable Object's built-in SQLite
+database. For a couple of friends that's free, always on, and there's no server to look after.
+(It doesn't use D1, so it doesn't count toward the free plan's 10-database limit.)
 
 ## Setup (about 15 minutes, one time)
 
@@ -35,35 +36,22 @@ openssl rand -hex 32
 ```
 `.dev.vars` is never committed.
 
-### 4. Log in to Cloudflare and create the database
+### 4. Log in to Cloudflare and set your timezone
 ```bash
 npx wrangler login
 ```
-```bash
-npx wrangler d1 create owned-db
-```
-Copy the `database_id` it prints into `wrangler.jsonc` (replace `REPLACE_WITH_YOUR_DATABASE_ID`).
-While you're in there, set `TIMEZONE` to yours (e.g. `Asia/Kolkata`): it decides what "today" is.
+In `wrangler.jsonc`, set `TIMEZONE` to yours (e.g. `Asia/Singapore`): it decides what "today" is.
 
-Then create the table:
-```bash
-npm run db:init
-```
-
-### 5. Upload the secrets to Cloudflare
-Each command asks you to paste the value from `.dev.vars`:
-```bash
-npx wrangler secret put TELEGRAM_BOT_TOKEN
-```
-```bash
-npx wrangler secret put WEBHOOK_SECRET
-```
-
-### 6. Deploy
+### 5. Deploy
 ```bash
 npm run deploy
 ```
 It prints your Worker's address, like `https://owned.<your-subdomain>.workers.dev`.
+
+### 6. Upload the secrets to Cloudflare
+```bash
+npx wrangler secret bulk .dev.vars
+```
 
 ### 7. Connect Telegram to it
 ```bash
@@ -130,7 +118,7 @@ That's the honour system.
 
 ## Costs
 
-Cloudflare's free plan covers 100,000 requests a day and 5 GB of D1 storage. Two people
+Cloudflare's free plan covers 100,000 requests a day and 5 GB of Durable Object storage. Two people
 posting results and checking stats use a tiny fraction of that.
 
 ## Development
@@ -146,7 +134,8 @@ npm run dev         # local Worker with a local database
 - `src/stats.ts`: head-to-heads, tallies and streaks (plain functions).
 - `src/report.ts`: message text for each command.
 - `src/bot.ts`: handles one Telegram update.
-- `src/db.ts`: D1 storage. `migrations/` holds the table definition.
+- `src/db.ts`: storage queries. `src/schema.ts` holds the table definition.
+- `src/storage.ts`: the Durable Object that holds the SQLite database.
 - `src/index.ts`: the Worker: the webhook endpoint and the hourly cron for the weekly summary.
 
 To see errors from the live bot: `npx wrangler tail`.

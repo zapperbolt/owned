@@ -6,11 +6,15 @@
 
 import { handleUpdate, type Deps, type TgUpdate } from "./bot";
 import { localNow } from "./dates";
-import { d1, Store } from "./db";
+import { Store } from "./db";
 import * as report from "./report";
+import { objectSql, OwnedDb } from "./storage";
+
+// The Durable Object class must be exported from the Worker's main module.
+export { OwnedDb };
 
 export interface Env {
-  DB: D1Database;
+  DB_OBJECT: DurableObjectNamespace<OwnedDb>;
   TELEGRAM_BOT_TOKEN: string;
   WEBHOOK_SECRET: string;
   TIMEZONE?: string;
@@ -54,7 +58,7 @@ export default {
       }
       const update = (await request.json()) as TgUpdate;
       const deps: Deps = {
-        store: new Store(d1(env.DB)),
+        store: new Store(objectSql(env.DB_OBJECT)),
         reply: telegram(env),
         today: localNow(timeZone(env)).date,
         allowedChats: allowedChats(env),
@@ -77,7 +81,7 @@ export default {
     if (env.WEEKLY_SUMMARY === "0") return;
     const now = localNow(timeZone(env));
     if (now.weekday !== "Sun" || now.hour !== 21) return;
-    const store = new Store(d1(env.DB));
+    const store = new Store(objectSql(env.DB_OBJECT));
     const allowed = allowedChats(env);
     const send = telegram(env);
     for (const chatId of await store.chatIds()) {

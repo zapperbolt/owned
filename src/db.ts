@@ -3,23 +3,13 @@
 import type { ParsedResult } from "./games";
 import type { Entry } from "./stats";
 
-/** The small slice of SQL we need, so tests can run on node:sqlite and prod on D1. */
+/** The small slice of SQL we need, so tests can run on node:sqlite and prod on a Durable Object. */
 export interface Sql {
   all<T = Record<string, unknown>>(sql: string, ...params: unknown[]): Promise<T[]>;
   /** Returns the number of rows changed. */
   run(sql: string, ...params: unknown[]): Promise<number>;
 }
 
-export function d1(db: D1Database): Sql {
-  return {
-    async all<T>(sql: string, ...params: unknown[]) {
-      return (await db.prepare(sql).bind(...params).all<T>()).results;
-    },
-    async run(sql: string, ...params: unknown[]) {
-      return (await db.prepare(sql).bind(...params).run()).meta.changes;
-    },
-  };
-}
 
 export class Duplicate extends Error {
   constructor(public existing: Entry) {
