@@ -5,6 +5,10 @@
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
 
+  // Served at your own domain (Cloudflare creates the DNS record and certificate).
+  "routes": [{ "pattern": "scorebot.trail.gripe", "custom_domain": true }],
+  "workers_dev": true,
+
   // Runs every hour; the code only posts the weekly summary on Sunday 21:00 local time.
   "triggers": { "crons": ["0 * * * *"] },
 
