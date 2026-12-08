@@ -1,0 +1,4 @@
+# Copy to .dev.vars (never committed). Used by `npm run setup` and `npm run dev`.
+TELEGRAM_BOT_TOKEN=123456789:paste-the-token-from-BotFather
+# Any long random string; make one with: openssl rand -hex 32
+WEBHOOK_SECRET=paste-a-long-random-string

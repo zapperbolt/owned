@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "owned",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+
+  // Runs every hour; the code only posts the weekly summary on Sunday 21:00 local time.
+  "triggers": { "crons": ["0 * * * *"] },
+
+  "vars": {
+    // Your timezone decides what "today" is (IANA name, e.g. Asia/Kolkata, Europe/London).
+    "TIMEZONE": "UTC",
+    // Optional: only respond in these chats (comma-separated). Send /chatid in the group to get it.
+    "ALLOWED_CHAT_IDS": "",
+    // Set to "0" to turn off the Sunday summary.
+    "WEEKLY_SUMMARY": "1"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "owned-db",
+      // Paste the id printed by: npx wrangler d1 create owned-db
+      "database_id": "REPLACE_WITH_YOUR_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
