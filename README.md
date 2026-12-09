@@ -113,7 +113,7 @@ never added together.
   - Globle: squares can't outnumber the guesses
   - Fermi: the score must equal the average (geometric mean) of the rounds
   - Perceptle: the score must match the 5 sub-scores *and* the data inside the share link
-  - Krillion: at most 700 points, in tens, 7 answer emojis
+  - Krillion: at most 700 points, in fives, 7 answer emojis
   - Poople: ladder rows must equal steps + 1, ending on POOP
 - **👀** marks a result posted after the other person's was already in.
 

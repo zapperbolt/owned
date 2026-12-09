@@ -83,7 +83,10 @@ describe("tampering is caught", () => {
   });
   it("krillion: impossible scores", () => {
     expect(rejected(s.KRILLION.replace("600", "900"))).toContain("maximum");
-    expect(rejected(s.KRILLION.replace("600", "605"))).toContain("tens");
+    expect(rejected(s.KRILLION.replace("600", "603"))).toContain("fives");
+  });
+  it("krillion: half-point scores ending in 5 are fine", () => {
+    expect(ok(s.KRILLION.replace("600", "605")).score).toBe(605);
   });
   it("perceptle: edited score", () => {
     expect(rejected(s.PERCEPTLE.replace("C (62)", "A (92)"))).toContain("average");

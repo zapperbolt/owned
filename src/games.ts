@@ -264,7 +264,7 @@ function parseKrillion(text: string): ParsedResult {
   const number = Number(m[1]);
   const points = Number(m[2].replace(/,/g, ""));
   if (points > KRILLION_MAX) throw new ShareError(`${points} is more than the ${KRILLION_MAX} maximum`);
-  if (points % 10) throw new ShareError("Krillion points always come in tens");
+  if (points % 5) throw new ShareError("Krillion points always come in fives");
   // One emoji per prompt; there are always 7.
   for (const line of text.slice(m.index + m[0].length).split("\n")) {
     const s = clean(line);
