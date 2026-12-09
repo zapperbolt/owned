@@ -40,7 +40,10 @@ it("records shares, settles head-to-heads, rejects cheats", async () => {
 
   expect(await say(2, "Friend", s.GLOBLE.replace("= 5", "= 2")))
     .toContain("⚠️ Globle not counted: says 2 guesses but the grid shows 5");
-  expect(await say(1, "Nitish", s.WORDLE)).toContain("🔒 Wordle #1998");
+  expect(await say(1, "Nitish", s.WORDLE)).toContain("🔒 Wordle #1998 is today's puzzle");
+  deps.today = "2026-12-09"; // next day, reposting yesterday's share
+  expect(await say(1, "Nitish", s.POOPLE))
+    .toContain("🔒 Poople #481 is the 08 Dec puzzle, not today's");
   expect(await say(2, "Friend", "gg")).toBe(""); // ordinary chat: silent
 });
 

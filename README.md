@@ -89,6 +89,8 @@ It stays quiet if you've both posted everything. Change the hour with `DAILY_NUD
 ### How winners are decided
 
 Each game/puzzle is a head-to-head: the better score wins it and an equal score is a tie.
+If only one of you has posted a puzzle, they win it until the other posts theirs; then the
+scores decide. A puzzle nobody else posts in time stays a win.
 The **day's winner** is whoever won more games that day. Scores from different games are
 never added together.
 

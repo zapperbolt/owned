@@ -24,6 +24,8 @@ export interface Matchup {
   puzzleDate: string;
   entries: Map<number, Entry>;
   winners: Set<number>; // empty when tied or not complete
+  /** Players who haven't posted this puzzle: they lose it until they do. */
+  missing: Set<number>;
   complete: boolean;
   tie: boolean;
 }
@@ -38,31 +40,53 @@ export function bestScore(game: string, scores: number[]): number {
   return GAMES[game].lowerIsBetter ? Math.min(...scores) : Math.max(...scores);
 }
 
-export function matchups(entries: Entry[]): Matchup[] {
+/** Each player and the puzzle date of their first result. */
+export type Roster = Map<number, string>;
+
+export function roster(entries: Entry[]): Roster {
+  const out: Roster = new Map();
+  for (const e of entries) {
+    const first = out.get(e.userId);
+    if (!first || e.puzzleDate < first) out.set(e.userId, e.puzzleDate);
+  }
+  return out;
+}
+
+/**
+ * Head-to-head per puzzle. A player who hasn't posted a puzzle (but had already
+ * started playing by then) loses it to whoever did, until they post their own.
+ */
+export function matchups(entries: Entry[], players: Roster = roster(entries)): Matchup[] {
   const groups = new Map<string, Matchup>();
   for (const e of entries) {
     const key = `${e.game}\u0000${e.puzzleId}`;
     let m = groups.get(key);
     if (!m) {
       m = { game: e.game, puzzleId: e.puzzleId, puzzleDate: e.puzzleDate,
-        entries: new Map(), winners: new Set(), complete: false, tie: false };
+        entries: new Map(), winners: new Set(), missing: new Set(), complete: false, tie: false };
       groups.set(key, m);
     }
     m.entries.set(e.userId, e);
   }
   for (const m of groups.values()) {
-    m.complete = m.entries.size >= 2;
+    for (const [u, first] of players) {
+      if (!m.entries.has(u) && first <= m.puzzleDate) m.missing.add(u);
+    }
+    m.complete = m.entries.size + m.missing.size >= 2;
     if (!m.complete) continue;
     const all = [...m.entries.values()];
     const best = bestScore(m.game, all.map((e) => e.score));
     const top = all.filter((e) => e.score === best).map((e) => e.userId);
-    if (top.length < all.length) m.winners = new Set(top);
+    if (top.length < all.length || m.missing.size) m.winners = new Set(top);
     m.tie = m.winners.size === 0;
   }
   return [...groups.values()].sort(
     (a, b) => a.puzzleDate.localeCompare(b.puzzleDate) || a.game.localeCompare(b.game),
   );
 }
+
+/** Everyone in a matchup: those who posted, then those who didn't. */
+export const participants = (m: Matchup) => [...m.entries.keys(), ...m.missing];
 
 /** Latest display name for each player. */
 export function names(entries: Entry[]): Map<number, string> {
@@ -77,7 +101,7 @@ export function tally(ms: Matchup[]): Map<number, Tally> {
   const out = new Map<number, Tally>();
   for (const m of ms) {
     if (!m.complete) continue;
-    for (const u of m.entries.keys()) {
+    for (const u of participants(m)) {
       const t = out.get(u) ?? { wins: 0, losses: 0, ties: 0 };
       if (m.tie) t.ties++;
       else if (m.winners.has(u)) t.wins++;
@@ -100,7 +124,7 @@ export function dayWins(ms: Matchup[]): { won: Map<number, number>; tied: number
   for (const m of ms) {
     if (!m.complete) continue;
     const day = perDay.get(m.puzzleDate) ?? new Map<number, number>();
-    for (const u of m.entries.keys()) day.set(u, (day.get(u) ?? 0) + (m.winners.has(u) ? 1 : 0));
+    for (const u of participants(m)) day.set(u, (day.get(u) ?? 0) + (m.winners.has(u) ? 1 : 0));
     perDay.set(m.puzzleDate, day);
   }
   const won = new Map<number, number>();
@@ -176,7 +200,7 @@ export function winStreaks(ms: Matchup[], game?: string): Map<number, [number, n
   const flags = new Map<number, boolean[]>();
   for (const m of ms) {
     if (!m.complete || (game && m.game !== game)) continue;
-    for (const u of m.entries.keys()) flags.set(u, [...(flags.get(u) ?? []), m.winners.has(u)]);
+    for (const u of participants(m)) flags.set(u, [...(flags.get(u) ?? []), m.winners.has(u)]);
   }
   return new Map([...flags].map(([u, f]) => [u, runs(f)]));
 }

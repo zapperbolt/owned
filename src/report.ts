@@ -19,10 +19,11 @@ function recordLine(names: Map<number, string>, t: Map<number, Tally>): string {
     .join(" · ");
 }
 
-export function leaderboard(entries: Entry[], title = "🏆 Overall"): string {
+export function leaderboard(entries: Entry[], title = "🏆 Overall",
+  players = stats.roster(entries)): string {
   if (!entries.length) return NO_DATA;
   const names = stats.names(entries);
-  const ms = stats.matchups(entries);
+  const ms = stats.matchups(entries, players);
   const t = stats.tally(ms);
   if (!t.size) {
     return `<b>${title}</b>\nNo head-to-heads yet: you both need to post the same puzzle.`;
@@ -57,21 +58,24 @@ export function week(entries: Entry[], today: string): string {
   const start = addDays(today, -6);
   const recent = entries.filter((e) => e.puzzleDate >= start && e.puzzleDate <= today);
   if (!recent.length) return "No results in the last 7 days.";
-  return leaderboard(recent, `📅 This week (${short(start)} – ${short(today)})`);
+  return leaderboard(recent, `📅 This week (${short(start)} – ${short(today)})`,
+    stats.roster(entries));
 }
 
 export function todayBoard(entries: Entry[], today: string): string {
   const names = stats.names(entries);
   const todays = entries.filter((e) => e.puzzleDate === today);
   if (!todays.length) return `Nothing posted for ${long(today)} yet.`;
-  const ms = new Map(stats.matchups(todays).map((m) => [m.game, m]));
+  const ms = new Map(stats.matchups(todays, stats.roster(entries)).map((m) => [m.game, m]));
   const lines = [`<b>📆 ${long(today)}</b>`, ""];
   for (const g of GAME_LIST) {
     const m = ms.get(g.key);
     if (!m) continue;
     const parts = [...m.entries].map(([u, e]) =>
       `${nameOf(names, u)} ${escape(e.display)}${m.winners.has(u) ? " 👑" : ""}`);
-    lines.push(`<b>${g.name}</b>: ${parts.join(" vs ")}${m.tie ? " (tie)" : ""}`);
+    const waiting = [...m.missing].map((u) => nameOf(names, u)).join(", ");
+    lines.push(`<b>${g.name}</b>: ${parts.join(" vs ")}${m.tie ? " (tie)" : ""}` +
+      (waiting ? ` <i>(${waiting} yet to post)</i>` : ""));
   }
   const missing: string[] = [];
   for (const u of names.keys()) {
@@ -88,7 +92,7 @@ export function gameReport(entries: Entry[], game: Game): string {
   const es = entries.filter((e) => e.game === game.key);
   if (!es.length) return `No ${game.name} results yet.`;
   const names = stats.names(entries);
-  const ms = stats.matchups(es);
+  const ms = stats.matchups(es, stats.roster(entries));
   const lines = [`<b>📊 ${game.name}</b> (${escape(game.scoring)})`, ""];
   const t = stats.tally(ms);
   if (t.size) lines.push(`Head-to-head: ${recordLine(names, t)}`, "");

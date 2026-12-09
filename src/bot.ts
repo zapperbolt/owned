@@ -1,5 +1,6 @@
 /** Handles one Telegram update: records share texts and answers commands. */
 
+import { short } from "./dates";
 import { Duplicate, type Store } from "./db";
 import { checkDate, findGame, GAME_LIST, parseMessage, ShareError } from "./games";
 import * as report from "./report";
@@ -80,8 +81,10 @@ async function recordShares(msg: TgMessage, deps: Deps): Promise<string | null> 
         continue;
       }
       if (e instanceof Duplicate) {
-        lines.push(`🔒 ${g} #${escape(r.puzzleId)}: you already posted ` +
-          `${escape(e.existing.display)}; your first result stands`);
+        const when = r.puzzleDate === deps.today ? "today's puzzle"
+          : `the ${short(r.puzzleDate)} puzzle, not today's`;
+        lines.push(`🔒 ${g} #${escape(r.puzzleId)} is ${when}: you already posted ` +
+          `${escape(e.existing.display)} for it; your first result stands`);
         continue;
       }
       throw e;
@@ -90,7 +93,7 @@ async function recordShares(msg: TgMessage, deps: Deps): Promise<string | null> 
     if (rec.afterOpponent) {
       all ??= await deps.store.entries(chatId);
       const m = matchups(all.filter((e) => e.game === r.game && e.puzzleId === r.puzzleId))[0];
-      if (m?.complete) {
+      if (m && m.entries.size >= 2) {
         const vs = [...m.entries.values()]
           .map((e) => `${escape(e.userName)} ${escape(e.display)}`).join(" vs ");
         const result = m.tie ? "tie"

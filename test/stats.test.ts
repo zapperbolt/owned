@@ -52,9 +52,33 @@ describe("stats", () => {
     expect(stats.tally([...ms.values()]).get(ME)).toEqual({ wins: 1, losses: 1, ties: 1 });
   });
 
-  it("a puzzle only one person played counts for nobody", async () => {
+  it("with nobody else in the chat, a solo result counts for nobody", async () => {
     await store.add(CHAT, ME, "Me", wordle(1998, 4), "x", 1);
     expect(stats.tally(stats.matchups(await store.entries(CHAT))).size).toBe(0);
+  });
+
+  it("whoever posted wins until the other posts, then it's a real head-to-head", async () => {
+    await store.add(CHAT, ME, "Me", wordle(1997, 4), "x", 1, at(0));
+    await store.add(CHAT, YOU, "You", wordle(1997, 4), "x", 2, at(1));
+    await store.add(CHAT, ME, "Me", wordle(1998, 5), "x", 3, at(2));
+    let es = await store.entries(CHAT);
+    let m = stats.matchups(es).find((x) => x.puzzleId === "1998")!;
+    expect([[...m.winners], [...m.missing]]).toEqual([[ME], [YOU]]);
+    expect(stats.tally(stats.matchups(es)).get(YOU)).toEqual({ wins: 0, losses: 1, ties: 1 });
+    expect(report.todayBoard(es, TODAY)).toContain("You yet to post");
+    await store.add(CHAT, YOU, "You", wordle(1998, 3), "x", 4, at(3));
+    es = await store.entries(CHAT);
+    m = stats.matchups(es).find((x) => x.puzzleId === "1998")!;
+    expect([[...m.winners], [...m.missing]]).toEqual([[YOU], []]);
+    expect(report.todayBoard(es, TODAY)).not.toContain("yet to post");
+  });
+
+  it("puzzles from before a player joined don't count against them", async () => {
+    await store.add(CHAT, ME, "Me", wordle(1990, 4), "x", 1, at(0));
+    await store.add(CHAT, YOU, "You", wordle(1998, 4), "x", 2, at(1));
+    const t = stats.tally(stats.matchups(await store.entries(CHAT)));
+    expect(t.get(YOU)).toEqual({ wins: 1, losses: 0, ties: 0 }); // I skipped 1998
+    expect(t.get(ME)).toEqual({ wins: 0, losses: 1, ties: 0 }); // 1990 was before you started
   });
 
   it("day wins and streaks", async () => {
