@@ -20,7 +20,7 @@
     // Set to "0" to turn off the Sunday summary.
     "WEEKLY_SUMMARY": "1",
     // Local hour (0-23) for the daily "still to post" nudge. Set to "off" to turn it off.
-    "DAILY_NUDGE_HOUR": "21"
+    "DAILY_NUDGE_HOURS": "13,17,21"
   },
 
   // Data lives in one Durable Object with built-in SQLite (free, no D1 database needed).

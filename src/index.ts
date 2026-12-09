@@ -5,7 +5,7 @@
  */
 
 import { handleUpdate, type Deps, type TgUpdate } from "./bot";
-import { parseHour, runHourly } from "./cron";
+import { parseHours, runHourly } from "./cron";
 import { localNow } from "./dates";
 import { Store } from "./db";
 import { objectSql, OwnedDb } from "./storage";
@@ -20,7 +20,7 @@ export interface Env {
   TIMEZONE?: string;
   ALLOWED_CHAT_IDS?: string;
   WEEKLY_SUMMARY?: string;
-  DAILY_NUDGE_HOUR?: string;
+  DAILY_NUDGE_HOURS?: string;
   TELEGRAM_API?: string; // override for local testing
 }
 
@@ -80,7 +80,7 @@ export default {
 
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
     await runHourly(localNow(timeZone(env)), new Store(objectSql(env.DB_OBJECT)), telegram(env), {
-      nudgeHour: parseHour(env.DAILY_NUDGE_HOUR),
+      nudgeHours: parseHours(env.DAILY_NUDGE_HOURS),
       weeklySummary: env.WEEKLY_SUMMARY !== "0",
       allowedChats: allowedChats(env),
     });

@@ -1,10 +1,10 @@
-/** What the hourly cron does: the 9pm nudge every day, and the weekly summary on Sundays. */
+/** What the hourly cron does: the nudges every day (1pm, 5pm, 9pm), and the weekly summary on Sundays. */
 
 import type { Store } from "./db";
 import * as report from "./report";
 
 export interface CronConfig {
-  nudgeHour: number | null; // local hour for the daily nudge; null = off
+  nudgeHours: number[]; // local hours for the daily nudges; empty = off
   weeklySummary: boolean;
   allowedChats: Set<number>;
 }
@@ -17,7 +17,7 @@ export async function runHourly(
   send: (chatId: number, text: string) => Promise<void>,
   cfg: CronConfig,
 ): Promise<void> {
-  const nudge = cfg.nudgeHour !== null && now.hour === cfg.nudgeHour;
+  const nudge = cfg.nudgeHours.includes(now.hour);
   const summary = cfg.weeklySummary && now.weekday === "Sun" && now.hour === SUMMARY_HOUR;
   if (!nudge && !summary) return;
   for (const chatId of await store.chatIds()) {
@@ -31,9 +31,12 @@ export async function runHourly(
   }
 }
 
-/** "21" -> 21; "" / "off" / anything else -> null (off). */
-export function parseHour(value: string | undefined): number | null {
-  if (value === undefined) return 21;
-  const n = Number(value);
-  return value.trim() !== "" && Number.isInteger(n) && n >= 0 && n <= 23 ? n : null;
+export const DEFAULT_NUDGE_HOURS = [13, 17, 21];
+
+/** "13,17,21" -> [13, 17, 21]; "" / "off" -> [] (off). Hours that aren't 0-23 are dropped. */
+export function parseHours(value: string | undefined): number[] {
+  if (value === undefined) return DEFAULT_NUDGE_HOURS;
+  const hours = value.split(/[\s,]+/).filter(Boolean).map(Number)
+    .filter((n) => Number.isInteger(n) && n >= 0 && n <= 23);
+  return [...new Set(hours)].sort((a, b) => a - b);
 }

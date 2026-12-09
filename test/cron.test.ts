@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { parseHour, runHourly, type CronConfig } from "../src/cron";
+import { parseHours, runHourly, type CronConfig } from "../src/cron";
 import type { Store } from "../src/db";
 import * as report from "../src/report";
 import { memoryStore, parsed, wordle } from "./helpers";
@@ -12,7 +12,7 @@ const at = (min: number) => new Date(Date.UTC(2026, 11, 8, 12, min)).toISOString
 let store: Store;
 let sent: { chatId: number; text: string }[];
 const send = async (chatId: number, text: string) => { sent.push({ chatId, text }); };
-const cfg: CronConfig = { nudgeHour: 21, weeklySummary: true, allowedChats: new Set() };
+const cfg: CronConfig = { nudgeHours: [13, 17, 21], weeklySummary: true, allowedChats: new Set() };
 
 beforeEach(() => { store = memoryStore(); sent = []; });
 
@@ -70,17 +70,25 @@ describe("hourly cron", () => {
 
   it("respects turning things off and the allowed chats", async () => {
     const sunday = { date: "2026-12-13", weekday: "Sun", hour: 21 };
-    await runHourly(sunday, store, send, { ...cfg, nudgeHour: null, weeklySummary: false });
+    await runHourly(sunday, store, send, { ...cfg, nudgeHours: [], weeklySummary: false });
     await runHourly(sunday, store, send, { ...cfg, allowedChats: new Set([999]) });
     expect(sent).toEqual([]);
   });
 
-  it("reads the nudge hour setting", () => {
-    expect(parseHour("21")).toBe(21);
-    expect(parseHour(undefined)).toBe(21);
-    expect(parseHour("7")).toBe(7);
-    expect(parseHour("off")).toBeNull();
-    expect(parseHour("")).toBeNull();
-    expect(parseHour("25")).toBeNull();
+  it("nudges at 1pm, 5pm and 9pm", async () => {
+    for (let hour = 0; hour < 24; hour++) {
+      await runHourly({ date: TODAY, weekday: "Tue", hour }, store, send, cfg);
+    }
+    expect(sent.filter((m) => m.text.startsWith("⏰"))).toHaveLength(3);
+  });
+
+  it("reads the nudge hours setting", () => {
+    expect(parseHours("13,17,21")).toEqual([13, 17, 21]);
+    expect(parseHours(undefined)).toEqual([13, 17, 21]);
+    expect(parseHours("21, 9")).toEqual([9, 21]);
+    expect(parseHours("7")).toEqual([7]);
+    expect(parseHours("off")).toEqual([]);
+    expect(parseHours("")).toEqual([]);
+    expect(parseHours("25,21")).toEqual([21]);
   });
 });

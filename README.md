@@ -71,9 +71,10 @@ Optional: send `/chatid` in the group, put that number in `ALLOWED_CHAT_IDS` in
 Paste share texts into the chat, one per message or several at once. The bot replies with ✅
 for each one it records, and once you've both posted the same puzzle it says who won.
 
-Every day at **9pm** it tags anyone who still has games to post ("⏰ Still to post today").
-It stays quiet if you've both posted everything. Change the hour with `DAILY_NUDGE_HOUR` in
-`wrangler.jsonc` (or set it to `off`), then `npm run deploy`.
+Every day at **1pm, 5pm and 9pm** it tags anyone who still has games to post ("⏰ Still to
+post today"). It stays quiet if you've both posted everything. Change the hours with
+`DAILY_NUDGE_HOURS` in `wrangler.jsonc` (comma-separated, e.g. `"13,17,21"`, or `off`), then
+`npm run deploy`.
 
 | Command | Shows |
 |---|---|
